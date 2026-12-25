@@ -1,0 +1,906 @@
+
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>RAYDEX VOICE STUDIO</title>
+
+<style>
+*{box-sizing:border-box;margin:0;padding:0}
+body{
+  background:#080b13;color:#f5f7ff;
+  font-family:Arial,sans-serif;
+}
+header{
+  background:#111827;padding:20px 5%;
+  display:flex;justify-content:space-between;
+  align-items:center;gap:15px;flex-wrap:wrap;
+  border-bottom:1px solid #26364b;
+}
+.logo{font-size:25px;font-weight:900;color:#00e5ff}
+.logo span{color:white}
+header small{color:#8296ad}
+.container{width:92%;max-width:1200px;margin:28px auto}
+h1{font-size:30px;margin-bottom:8px}
+h2{font-size:19px;margin-bottom:16px}
+.subtitle{color:#899bb3;margin-bottom:25px;line-height:1.6}
+.grid{
+  display:grid;
+  grid-template-columns:repeat(auto-fit,minmax(220px,1fr));
+  gap:16px;
+}
+.card{
+  background:#111a2a;border:1px solid #263951;
+  border-radius:14px;padding:20px;margin-bottom:18px;
+}
+.card p{color:#92a5bd;font-size:13px;line-height:1.6}
+.section-title{margin:30px 0 15px}
+button,select,input{
+  font:inherit;border-radius:8px;padding:11px 14px;
+}
+button{
+  background:#1b2b43;color:white;border:1px solid #38516c;
+  cursor:pointer;font-weight:bold;
+}
+button:hover{background:#24466a}
+button:disabled{opacity:.4;cursor:not-allowed}
+.primary{background:#00b9c9;color:#001318;border:0}
+.stop{background:#b52e49;border:0}
+.controls{display:flex;flex-wrap:wrap;gap:10px;margin-top:15px}
+select,input[type=range]{
+  width:100%;background:#17263b;color:white;border:1px solid #38516c;
+}
+label{display:block;font-size:13px;color:#a6b8cc;margin:13px 0 7px}
+input[type=range]{padding:0;accent-color:#00e5ff}
+.status{
+  background:#092a2d;border:1px solid #087b7d;
+  padding:14px;border-radius:9px;color:#69f8df;
+  margin-top:15px;font-size:13px;
+}
+.meter{
+  height:10px;background:#263951;border-radius:20px;
+  overflow:hidden;margin-top:10px;
+}
+.meter div{
+  height:100%;width:0;background:#00e5a0;
+  transition:width .15s;
+}
+.effect-grid{
+  display:grid;grid-template-columns:repeat(3,1fr);gap:10px;
+}
+.effect{
+  padding:15px 5px;text-align:center;
+  background:#17263b;border:1px solid #30455e;
+}
+.effect.active{background:#006c77;border-color:#00e5ff}
+.effect small{display:block;font-size:11px;color:#a7bed1;margin-top:5px}
+.pads{
+  display:grid;grid-template-columns:repeat(4,1fr);gap:12px;
+}
+.pad{
+  min-height:90px;background:#17263b;
+  border:1px solid #3a536e;font-size:15px;
+}
+.pad:active{background:#00a9b8;color:#001318}
+.pad strong{display:block;font-size:24px;margin-bottom:7px}
+.sequencer{
+  display:grid;grid-template-columns:75px repeat(16,minmax(16px,1fr));
+  gap:5px;align-items:center;overflow-x:auto;
+}
+.track-name{font-size:12px;color:#b8c9dc}
+.step{
+  min-width:17px;height:30px;padding:0;
+  background:#1a2940;border:1px solid #334a65;
+}
+.step.on{background:#00b9c9;border-color:#00e5ff}
+.step.playing{outline:2px solid white}
+.small{font-size:12px;color:#8296ad}
+footer{text-align:center;color:#60758d;padding:35px}
+@media(max-width:600px){
+ .effect-grid{grid-template-columns:repeat(2,1fr)}
+ .pads{grid-template-columns:repeat(2,1fr)}
+ .sequencer{grid-template-columns:60px repeat(16,22px)}
+ .step{height:26px}
+}
+</style>
+</head>
+
+<body>
+
+<header>
+  <div>
+    <div class="logo">RAYDEX <span>VOICE STUDIO</span></div>
+    <small>YOUR PERSONAL BROWSER RECORDING STUDIO</small>
+  </div>
+  <div class="small">MICROPHONE • BEATS • VOCAL FX</div>
+</header>
+
+<main class="container">
+
+  <h1>Create your own music</h1>
+  <p class="subtitle">
+    Record your voice, experiment with vocal effects, make beats,
+    and combine everything into your own track.
+  </p>
+
+  <section class="grid">
+    <div class="card">
+      <p>STUDIO STATUS</p>
+      <h2 id="studioStatus" style="color:#00e5ff;margin-top:12px">NOT CONNECTED</h2>
+      <p>Connect your microphone to begin.</p>
+    </div>
+    <div class="card">
+      <p>SELECTED VOICE EFFECT</p>
+      <h2 id="effectName" style="color:#00e5ff;margin-top:12px">Clean Voice</h2>
+      <p>Your current vocal preset.</p>
+    </div>
+    <div class="card">
+      <p>BEAT TEMPO</p>
+      <h2 id="tempoDisplay" style="color:#00e5ff;margin-top:12px">110 BPM</h2>
+      <p>Adjust the speed of your beat.</p>
+    </div>
+  </section>
+
+  <!-- VOICE RECORDING -->
+  <section class="card">
+    <h2>🎤 Voice recording</h2>
+    <p>Allow microphone access, put on headphones, and start recording.</p>
+
+    <div class="controls">
+      <button class="primary" id="micButton" onclick="connectMic()">Connect Microphone</button>
+      <button id="recordButton" onclick="startRecording()" disabled>● Record</button>
+      <button class="stop" id="stopRecordButton" onclick="stopRecording()" disabled>Stop Recording</button>
+    </div>
+
+    <div class="status" id="micStatus">
+      Microphone not connected.
+    </div>
+
+    <div style="margin-top:20px">
+      <label>Microphone input level</label>
+      <div class="meter"><div id="micMeter"></div></div>
+    </div>
+
+    <div class="controls">
+      <button onclick="playRecording()" id="playButton" disabled>▶ Play Recording</button>
+      <button onclick="downloadRecording()" id="downloadButton" disabled>⬇ Download Recording</button>
+    </div>
+
+    <audio id="recordingPlayer" controls style="width:100%;margin-top:18px;display:none"></audio>
+  </section>
+
+  <!-- VOICE EFFECTS -->
+  <section class="card">
+    <h2>🎛️ Musician-style voice effects</h2>
+    <p>Choose a vocal effect. These are sound-processing presets, not exact copies of real singers.</p>
+
+    <div class="effect-grid" style="margin-top:18px">
+      <button class="effect active" data-effect="clean" onclick="setEffect('clean')">
+        <strong>🎙️ Clean</strong><small>Natural voice</small>
+      </button>
+      <button class="effect" data-effect="deep" onclick="setEffect('deep')">
+        <strong>🔊 Deep</strong><small>Warm bass tone</small>
+      </button>
+      <button class="effect" data-effect="bright" onclick="setEffect('bright')">
+        <strong>✨ Bright</strong><small>Clear vocal tone</small>
+      </button>
+      <button class="effect" data-effect="robot" onclick="setEffect('robot')">
+        <strong>🤖 Robot</strong><small>Electronic distortion</small>
+      </button>
+      <button class="effect" data-effect="echo" onclick="setEffect('echo')">
+        <strong>🌌 Echo</strong><small>Repeating vocal</small>
+      </button>
+      <button class="effect" data-effect="reverb" onclick="setEffect('reverb')">
+        <strong>🏟️ Reverb</strong><small>Big room sound</small>
+      </button>
+      <button class="effect" data-effect="telephone" onclick="setEffect('telephone')">
+        <strong>☎️ Telephone</strong><small>Radio-like voice</small>
+      </button>
+      <button class="effect" data-effect="crunch" onclick="setEffect('crunch')">
+        <strong>⚡ Crunch</strong><small>Heavy distortion</small>
+      </button>
+      <button class="effect" data-effect="space" onclick="setEffect('space')">
+        <strong>🪐 Space</strong><small>Echo and reverb</small>
+      </button>
+    </div>
+
+    <div class="grid" style="margin-top:20px">
+      <div>
+        <label>Voice volume</label>
+        <input type="range" id="voiceVolume" min="0" max="150" value="100">
+      </div>
+      <div>
+        <label>Effect intensity</label>
+        <input type="range" id="effectIntensity" min="0" max="100" value="60">
+      </div>
+      <div>
+        <label>Echo amount</label>
+        <input type="range" id="echoAmount" min="0" max="90" value="30">
+      </div>
+    </div>
+    <p class="small" style="margin-top:12px">
+      Note: These presets change tone, filtering, distortion and ambience.
+      True singer-style pitch conversion requires a dedicated pitch-shifting
+      or AI voice-conversion model.
+    </p>
+  </section>
+
+  <!-- BEAT MAKER -->
+  <section class="card">
+    <h2>🥁 Beat maker</h2>
+    <p>Choose a music style and play the beat or build your own drum pattern.</p>
+
+    <div class="grid">
+      <div>
+        <label>Beat style</label>
+        <select id="beatStyle" onchange="loadBeatStyle()">
+          <option value="afrobeats">Afrobeats</option>
+          <option value="amapiano">Amapiano</option>
+          <option value="hiphop">Hip-hop</option>
+          <option value="trap">Trap</option>
+          <option value="dance">Dance</option>
+        </select>
+      </div>
+      <div>
+        <label>Tempo: <span id="bpmLabel">110</span> BPM</label>
+        <input id="bpm" type="range" min="65" max="180" value="110">
+      </div>
+      <div>
+        <label>Beat volume</label>
+        <input id="beatVolume" type="range" min="0" max="100" value="65">
+      </div>
+    </div>
+
+    <div class="controls">
+      <button class="primary" onclick="playBeat()">▶ Play Beat</button>
+      <button class="stop" onclick="stopBeat()">■ Stop Beat</button>
+      <button onclick="clearPattern()">Clear Pattern</button>
+    </div>
+
+    <h2 style="margin-top:28px">16-step drum sequencer</h2>
+    <div id="sequencer" class="sequencer"></div>
+    <p class="small" style="margin-top:12px">
+      Click a square to activate or deactivate a drum hit.
+      Each row is a different drum sound.
+    </p>
+  </section>
+
+  <!-- DRUM PADS -->
+  <section class="card">
+    <h2>🎹 Play drum pads</h2>
+    <p>Click the pads or use keys A, S, D and F on your keyboard.</p>
+
+    <div class="pads" style="margin-top:18px">
+      <button class="pad" onclick="playDrum('kick')"><strong>🥁</strong>KICK <small>A</small></button>
+      <button class="pad" onclick="playDrum('snare')"><strong>🪘</strong>SNARE <small>S</small></button>
+      <button class="pad" onclick="playDrum('hat')"><strong>🎵</strong>HI-HAT <small>D</small></button>
+      <button class="pad" onclick="playDrum('clap')"><strong>👏</strong>CLAP <small>F</small></button>
+    </div>
+  </section>
+
+  <!-- MASTER -->
+  <section class="card">
+    <h2>🎚️ Master mixer</h2>
+    <label>Master volume</label>
+    <input type="range" id="masterVolume" min="0" max="100" value="80">
+    <div class="status">
+      Your microphone and beat sounds are mixed together.
+      Record while the beat is playing to capture both.
+    </div>
+  </section>
+
+</main>
+
+<footer>RAYDEX VOICE STUDIO • MAKE YOUR SOUND</footer>
+
+<script>
+let audioContext = null;
+let micStream = null;
+let micSource = null;
+let micAnalyser = null;
+let masterGain = null;
+
+let voiceInput = null;
+let voiceFilter = null;
+let voiceShaper = null;
+let voiceDry = null;
+let voiceDelay = null;
+let voiceDelayFeedback = null;
+let voiceDelayWet = null;
+let voiceConvolver = null;
+let voiceReverbWet = null;
+let voiceOutput = null;
+
+let beatGain = null;
+let recordingDestination = null;
+let mediaRecorder = null;
+let recordedChunks = [];
+let recordingBlob = null;
+let recordingURL = null;
+
+let beatTimer = null;
+let currentStep = 0;
+let isBeatPlaying = false;
+let currentEffect = "clean";
+let meterFrame = null;
+
+const drumNames = ["kick","snare","hat","clap"];
+const patterns = {};
+let impulseBuffer = null;
+
+const effectPresets = {
+  clean:{
+    name:"Clean Voice",
+    low:80,high:16000,distortion:0,delay:0,reverb:0
+  },
+  deep:{
+    name:"Deep Voice",
+    low:160,high:7000,distortion:3,delay:0,reverb:8
+  },
+  bright:{
+    name:"Bright Voice",
+    low:180,high:16000,distortion:2,delay:0,reverb:12
+  },
+  robot:{
+    name:"Robot Voice",
+    low:120,high:5500,distortion:65,delay:12,reverb:10
+  },
+  echo:{
+    name:"Echo Voice",
+    low:100,high:14000,distortion:4,delay:65,reverb:10
+  },
+  reverb:{
+    name:"Reverb Voice",
+    low:100,high:15000,distortion:2,delay:5,reverb:85
+  },
+  telephone:{
+    name:"Telephone Voice",
+    low:450,high:3000,distortion:12,delay:0,reverb:5
+  },
+  crunch:{
+    name:"Crunch Voice",
+    low:100,high:8000,distortion:90,delay:5,reverb:5
+  },
+  space:{
+    name:"Space Voice",
+    low:120,high:12000,distortion:10,delay:75,reverb:75
+  }
+};
+
+function initPatterns(){
+  for(const drum of drumNames){
+    patterns[drum]=Array(16).fill(false);
+  }
+  loadBeatStyle();
+}
+
+function setupAudio(){
+  if(audioContext) return;
+
+  const AudioContextClass=window.AudioContext || window.webkitAudioContext;
+  audioContext=new AudioContextClass();
+
+  masterGain=audioContext.createGain();
+  masterGain.gain.value=.8;
+  masterGain.connect(audioContext.destination);
+
+  recordingDestination=audioContext.createMediaStreamDestination();
+  masterGain.connect(recordingDestination);
+
+  beatGain=audioContext.createGain();
+  beatGain.gain.value=.65;
+  beatGain.connect(masterGain);
+
+  voiceInput=audioContext.createGain();
+  voiceFilter=audioContext.createBiquadFilter();
+  voiceFilter.type="lowpass";
+
+  voiceShaper=audioContext.createWaveShaper();
+  voiceShaper.oversample="4x";
+
+  voiceDry=audioContext.createGain();
+
+  voiceDelay=audioContext.createDelay(2);
+  voiceDelay.delayTime.value=.28;
+
+  voiceDelayFeedback=audioContext.createGain();
+  voiceDelayFeedback.gain.value=.25;
+
+  voiceDelayWet=audioContext.createGain();
+
+  voiceConvolver=audioContext.createConvolver();
+  voiceConvolver.buffer=createImpulse();
+
+  voiceReverbWet=audioContext.createGain();
+
+  voiceOutput=audioContext.createGain();
+
+  voiceInput.connect(voiceFilter);
+  voiceFilter.connect(voiceShaper);
+
+  voiceShaper.connect(voiceDry);
+  voiceDry.connect(voiceOutput);
+
+  voiceShaper.connect(voiceDelay);
+  voiceDelay.connect(voiceDelayFeedback);
+  voiceDelayFeedback.connect(voiceDelay);
+  voiceDelay.connect(voiceDelayWet);
+  voiceDelayWet.connect(voiceOutput);
+
+  voiceShaper.connect(voiceConvolver);
+  voiceConvolver.connect(voiceReverbWet);
+  voiceReverbWet.connect(voiceOutput);
+
+  voiceOutput.connect(masterGain);
+
+  applyEffect();
+}
+
+function createImpulse(){
+  const rate=audioContext.sampleRate;
+  const length=rate*2;
+  const buffer=audioContext.createBuffer(2,length,rate);
+
+  for(let channel=0;channel<2;channel++){
+    const data=buffer.getChannelData(channel);
+    for(let i=0;i<length;i++){
+      data[i]=(Math.random()*2-1)*Math.pow(1-i/length,3);
+    }
+  }
+  return buffer;
+}
+
+function makeDistortion(amount){
+  const curve=new Float32Array(44100);
+  const k=amount*2;
+  for(let i=0;i<44100;i++){
+    const x=i*2/44100-1;
+    curve[i]=(1+k)*x/(1+k*Math.abs(x));
+  }
+  return curve;
+}
+
+async function connectMic(){
+  try{
+    setupAudio();
+    await audioContext.resume();
+
+    if(micStream) return;
+
+    micStream=await navigator.mediaDevices.getUserMedia({
+      audio:{
+        echoCancellation:false,
+        noiseSuppression:false,
+        autoGainControl:false
+      }
+    });
+
+    micSource=audioContext.createMediaStreamSource(micStream);
+    micAnalyser=audioContext.createAnalyser();
+    micAnalyser.fftSize=256;
+
+    micSource.connect(micAnalyser);
+    micSource.connect(voiceInput);
+
+    document.getElementById("studioStatus").textContent="CONNECTED";
+    document.getElementById("micStatus").textContent="Microphone connected successfully!";
+    document.getElementById("recordButton").disabled=false;
+    document.getElementById("micButton").textContent="Microphone Connected";
+
+    monitorMic();
+  }catch(error){
+    alert("Microphone error: "+error.message+
+      "\nAllow microphone permission and try again.");
+  }
+}
+
+function monitorMic(){
+  if(!micAnalyser) return;
+
+  const data=new Uint8Array(micAnalyser.frequencyBinCount);
+
+  function draw(){
+    if(!micAnalyser) return;
+
+    micAnalyser.getByteFrequencyData(data);
+    let sum=0;
+    for(const value of data) sum+=value;
+
+    const level=Math.min(100,(sum/data.length)/150*100);
+    document.getElementById("micMeter").style.width=level+"%";
+
+    meterFrame=requestAnimationFrame(draw);
+  }
+
+  draw();
+}
+
+function setEffect(name){
+  currentEffect=name;
+
+  document.querySelectorAll(".effect").forEach(button=>{
+    button.classList.toggle("active",button.dataset.effect===name);
+  });
+
+  document.getElementById("effectName").textContent=effectPresets[name].name;
+
+  if(audioContext) applyEffect();
+}
+
+function applyEffect(){
+  if(!audioContext) return;
+
+  const preset=effectPresets[currentEffect];
+  const intensity=Number(document.getElementById("effectIntensity").value)/100;
+  const echo=Number(document.getElementById("echoAmount").value)/100;
+
+  voiceFilter.frequency.setTargetAtTime(
+    preset.high+(16000-preset.high)*(1-intensity),
+    audioContext.currentTime,.08
+  );
+
+  voiceFilter.Q.setTargetAtTime(
+    currentEffect==="telephone"?1.1:.6,
+    audioContext.currentTime,.08
+  );
+
+  voiceShaper.curve=makeDistortion(preset.distortion*intensity);
+
+  voiceDry.gain.setTargetAtTime(
+    1-(preset.delay/100)*.25,
+    audioContext.currentTime,.08
+  );
+
+  voiceDelay.delayTime.setTargetAtTime(
+    .12+(preset.delay/100)*.42,
+    audioContext.currentTime,.08
+  );
+
+  voiceDelayWet.gain.setTargetAtTime(
+    Math.min(.8,preset.delay/100*echo),
+    audioContext.currentTime,.08
+  );
+
+  voiceDelayFeedback.gain.setTargetAtTime(
+    Math.min(.55,.12+echo*.3),
+    audioContext.currentTime,.08
+  );
+
+  voiceReverbWet.gain.setTargetAtTime(
+    preset.reverb/100*intensity,
+    audioContext.currentTime,.08
+  );
+
+  voiceOutput.gain.setTargetAtTime(
+    Number(document.getElementById("voiceVolume").value)/100,
+    audioContext.currentTime,.08
+  );
+}
+
+["voiceVolume","effectIntensity","echoAmount"].forEach(id=>{
+  document.getElementById(id).addEventListener("input",()=>{
+    if(audioContext) applyEffect();
+  });
+});
+
+document.getElementById("masterVolume").addEventListener("input",e=>{
+  if(masterGain){
+    masterGain.gain.setTargetAtTime(
+      Number(e.target.value)/100,audioContext.currentTime,.05
+    );
+  }
+});
+
+document.getElementById("beatVolume").addEventListener("input",e=>{
+  if(beatGain){
+    beatGain.gain.setTargetAtTime(
+      Number(e.target.value)/100,audioContext.currentTime,.05
+    );
+  }
+});
+
+function startRecording(){
+  if(!micStream){
+    alert("Connect your microphone first.");
+    return;
+  }
+
+  setupAudio();
+
+  if(!MediaRecorder.isTypeSupported("audio/webm;codecs=opus")){
+    alert("Your browser does not support this recording format.");
+    return;
+  }
+
+  recordedChunks=[];
+  recordingBlob=null;
+
+  mediaRecorder=new MediaRecorder(recordingDestination.stream,{
+    mimeType:"audio/webm;codecs=opus"
+  });
+
+  mediaRecorder.ondataavailable=e=>{
+    if(e.data.size>0) recordedChunks.push(e.data);
+  };
+
+  mediaRecorder.onstop=()=>{
+    recordingBlob=new Blob(recordedChunks,{type:"audio/webm"});
+
+    if(recordingURL) URL.revokeObjectURL(recordingURL);
+    recordingURL=URL.createObjectURL(recordingBlob);
+
+    const player=document.getElementById("recordingPlayer");
+    player.src=recordingURL;
+    player.style.display="block";
+
+    document.getElementById("playButton").disabled=false;
+    document.getElementById("downloadButton").disabled=false;
+    document.getElementById("micStatus").textContent="Recording saved. Play it or download it.";
+  };
+
+  mediaRecorder.start();
+
+  document.getElementById("recordButton").disabled=true;
+  document.getElementById("stopRecordButton").disabled=false;
+  document.getElementById("micStatus").textContent="● Recording your voice and any playing beats...";
+}
+
+function stopRecording(){
+  if(mediaRecorder && mediaRecorder.state==="recording"){
+    mediaRecorder.stop();
+  }
+
+  document.getElementById("recordButton").disabled=false;
+  document.getElementById("stopRecordButton").disabled=true;
+}
+
+function playRecording(){
+  document.getElementById("recordingPlayer").play();
+}
+
+function downloadRecording(){
+  if(!recordingBlob) return;
+
+  const link=document.createElement("a");
+  link.href=recordingURL;
+  link.download="raydex-music-recording.webm";
+  link.click();
+}
+
+function noiseBuffer(){
+  const length=audioContext.sampleRate*.5;
+  const buffer=audioContext.createBuffer(1,length,audioContext.sampleRate);
+  const data=buffer.getChannelData(0);
+
+  for(let i=0;i<length;i++) data[i]=Math.random()*2-1;
+  return buffer;
+}
+
+function playDrum(type,when=null){
+  setupAudio();
+
+  const t=when===null?audioContext.currentTime:when;
+
+  if(type==="kick"){
+    const osc=audioContext.createOscillator();
+    const gain=audioContext.createGain();
+
+    osc.type="sine";
+    osc.frequency.setValueAtTime(150,t);
+    osc.frequency.exponentialRampToValueAtTime(42,t+.15);
+
+    gain.gain.setValueAtTime(.9,t);
+    gain.gain.exponentialRampToValueAtTime(.001,t+.35);
+
+    osc.connect(gain);
+    gain.connect(beatGain);
+    osc.start(t);
+    osc.stop(t+.36);
+  }
+
+  else if(type==="snare" || type==="clap"){
+    const source=audioContext.createBufferSource();
+    const filter=audioContext.createBiquadFilter();
+    const gain=audioContext.createGain();
+
+    source.buffer=noiseBuffer();
+    filter.type="highpass";
+    filter.frequency.value=type==="snare"?900:1400;
+
+    gain.gain.setValueAtTime(type==="snare"?.5:.4,t);
+    gain.gain.exponentialRampToValueAtTime(.001,t+.18);
+
+    source.connect(filter);
+    filter.connect(gain);
+    gain.connect(beatGain);
+
+    source.start(t);
+    source.stop(t+.2);
+  }
+
+  else if(type==="hat"){
+    const source=audioContext.createBufferSource();
+    const filter=audioContext.createBiquadFilter();
+    const gain=audioContext.createGain();
+
+    source.buffer=noiseBuffer();
+    filter.type="highpass";
+    filter.frequency.value=7000;
+
+    gain.gain.setValueAtTime(.23,t);
+    gain.gain.exponentialRampToValueAtTime(.001,t+.07);
+
+    source.connect(filter);
+    filter.connect(gain);
+    gain.connect(beatGain);
+
+    source.start(t);
+    source.stop(t+.08);
+  }
+}
+
+const beatPatterns={
+  afrobeats:{
+    bpm:110,
+    kick:[0,6,8,12],
+    snare:[4,12],
+    hat:[0,2,4,6,8,10,12,14],
+    clap:[4,12]
+  },
+  amapiano:{
+    bpm:112,
+    kick:[0,5,8,11],
+    snare:[4,12],
+    hat:[2,6,10,14],
+    clap:[4,12]
+  },
+  hiphop:{
+    bpm:90,
+    kick:[0,7,10],
+    snare:[4,12],
+    hat:[0,2,4,6,8,10,12,14],
+    clap:[12]
+  },
+  trap:{
+    bpm:140,
+    kick:[0,6,9,14],
+    snare:[4,12],
+    hat:[0,2,3,4,6,7,8,10,11,12,14,15],
+    clap:[12]
+  },
+  dance:{
+    bpm:125,
+    kick:[0,4,8,12],
+    snare:[4,12],
+    hat:[2,6,10,14],
+    clap:[4,12]
+  }
+};
+
+function loadBeatStyle(){
+  const style=document.getElementById("beatStyle").value;
+  const data=beatPatterns[style];
+
+  for(const drum of drumNames){
+    patterns[drum]=Array(16).fill(false);
+    data[drum].forEach(step=>patterns[drum][step]=true);
+  }
+
+  document.getElementById("bpm").value=data.bpm;
+  updateBpm();
+  renderSequencer();
+}
+
+function updateBpm(){
+  const bpm=Number(document.getElementById("bpm").value);
+  document.getElementById("bpmLabel").textContent=bpm;
+  document.getElementById("tempoDisplay").textContent=bpm+" BPM";
+}
+
+document.getElementById("bpm").addEventListener("input",updateBpm);
+
+function renderSequencer(){
+  const root=document.getElementById("sequencer");
+  root.innerHTML="";
+
+  for(const drum of drumNames){
+    const name=document.createElement("div");
+    name.className="track-name";
+    name.textContent=drum.toUpperCase();
+    root.appendChild(name);
+
+    for(let step=0;step<16;step++){
+      const button=document.createElement("button");
+      button.className="step"+(patterns[drum][step]?" on":"");
+      button.title=drum+" step "+(step+1);
+
+      button.onclick=()=>{
+        patterns[drum][step]=!patterns[drum][step];
+        button.classList.toggle("on",patterns[drum][step]);
+      };
+
+      button.dataset.step=step;
+      button.dataset.drum=drum;
+      root.appendChild(button);
+    }
+  }
+}
+
+function clearPattern(){
+  for(const drum of drumNames) patterns[drum].fill(false);
+  renderSequencer();
+}
+
+function playBeat(){
+  setupAudio();
+
+  if(isBeatPlaying) return;
+
+  audioContext.resume();
+  isBeatPlaying=true;
+  currentStep=0;
+
+  const bpm=()=>Number(document.getElementById("bpm").value);
+  const stepDuration=()=>60000/bpm()/4;
+
+  function tick(){
+    if(!isBeatPlaying) return;
+
+    const now=audioContext.currentTime;
+
+    for(const drum of drumNames){
+      if(patterns[drum][currentStep]){
+        playDrum(drum,now);
+      }
+    }
+
+    document.querySelectorAll(".step").forEach(button=>{
+      button.classList.toggle(
+        "playing",
+        Number(button.dataset.step)===currentStep
+      );
+    });
+
+    currentStep=(currentStep+1)%16;
+    beatTimer=setTimeout(tick,stepDuration());
+  }
+
+  tick();
+}
+
+function stopBeat(){
+  isBeatPlaying=false;
+  clearTimeout(beatTimer);
+
+  document.querySelectorAll(".step").forEach(button=>{
+    button.classList.remove("playing");
+  });
+}
+
+document.addEventListener("keydown",e=>{
+  if(["INPUT","SELECT","TEXTAREA"].includes(document.activeElement.tagName)) return;
+
+  const key=e.key.toLowerCase();
+
+  if(key==="a") playDrum("kick");
+  if(key==="s") playDrum("snare");
+  if(key==="d") playDrum("hat");
+  if(key==="f") playDrum("clap");
+});
+
+window.addEventListener("beforeunload",()=>{
+  stopBeat();
+
+  if(micStream){
+    micStream.getTracks().forEach(track=>track.stop());
+  }
+
+  if(recordingURL) URL.revokeObjectURL(recordingURL);
+});
+
+initPatterns();
+</script>
+
+</body>
+</html>
